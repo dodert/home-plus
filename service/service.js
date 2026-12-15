@@ -1901,11 +1901,36 @@ async function deleteApp(id) {
   return { returnValue: true, deleted: id };
 }
 
+// Live TV and the inputs with something plugged in now (the Control Center's Inputs), for the row of capsules
+// above the dock (`input: true`, first in the list; webOS lists them as apps, Live TV with visible false): LG's
+// name, what's plugged in (a CEC device's name, "PS5"), and the one in front last (`active`, its green dot).
+// On unless prefs.inputsRow is false.
+async function apiInputs() {
+  if ((readConfig().prefs || {}).inputsRow === false) return []; /* (prefs.inputsRow: false turns the row off) */
+  const r = await control.inputs().catch((e) => { log('inputs:', e.message); return null; });
+  const list = ((r && r.list) || []).filter((d) => d.plugged);
+  let active = '', at = 0;
+  for (const d of list) if ((lastUsed.get(d.appId) || 0) > at) { active = d.appId; at = lastUsed.get(d.appId); }
+  return list.map((d) => ({
+    id: d.appId,
+    title: d.label,
+    device: d.device && d.device !== d.label ? d.device : '',
+    icon: '',
+    art: '',
+    color: '',
+    removable: false,
+    input: true,
+    active: d.appId === active
+  }));
+}
+
 async function apiApps() {
   const r = await listApps();
   if (!r || !Array.isArray(r.apps)) throw new Error(`the TV didn't list its apps: ${(r && r.errorText) || 'no answer'}`); /* (not an empty list) */
-  return r.apps
+  const inputs = await apiInputs();
+  return inputs.concat(r.apps
     .filter((a) => a.visible !== false && !HIDDEN_APPS.includes(a.id) && !a.id.startsWith('com.atvlauncher.')) // and the pre-1.0 Home+ packages
+    .filter((a) => !inputs.some((d) => d.id === a.id)) /* (in their own row) */
     .map((a) => {
       const e = images[a.id] || {};
       return {
@@ -1916,7 +1941,7 @@ async function apiApps() {
         color: hexColor(a.iconColor) || hexColor(a.bgColor),
         removable: deletable(a)
       };
-    });
+    }));
 }
 
 const trakt = require('./trakt')({ readConfig, writeConfig, log });

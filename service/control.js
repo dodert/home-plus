@@ -315,5 +315,5 @@ module.exports = function createControl({ luna, log, readConfig = () => ({}), wr
     }
   }
 
-  return { state, act, layout, clean };
+  return { state, act, layout, clean, inputs };
 };

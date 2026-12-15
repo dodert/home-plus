@@ -13,13 +13,13 @@ void rebuild_items(void)
     S.nitems = 0;
     for (int o = 0; o < S.norder; o++) {
         for (int i = 0; i < S.napps; i++) {
-            if (!used[i] && !strcmp(S.apps[i].id, S.order[o])) {
+            if (!used[i] && !S.apps[i].input && !strcmp(S.apps[i].id, S.order[o])) {
                 used[i] = 1;
                 if (!is_hidden(S.apps[i].id) && !S.apps[i].deleted) S.items[S.nitems++] = i;
             }
         }
     }
-    for (int i = 0; i < S.napps; i++) if (!used[i] && !is_hidden(S.apps[i].id) && !S.apps[i].deleted) S.items[S.nitems++] = i;
+    for (int i = 0; i < S.napps; i++) if (!used[i] && !S.apps[i].input && !is_hidden(S.apps[i].id) && !S.apps[i].deleted) S.items[S.nitems++] = i;
     int any_hidden = 0;
     for (int i = 0; i < S.napps; i++) if (is_hidden(S.apps[i].id)) any_hidden = 1;
     if (any_hidden) S.items[S.nitems++] = -1;
@@ -68,6 +68,8 @@ static void free_app(App *a)
     tex_free(&a->art_tex);
     tex_free(&a->label);
     tex_free(&a->big);
+    tex_free(&a->in_name);
+    tex_free(&a->in_dev);
 }
 
 /* 0: no apps in it (not JSON, or none: webOS always has some), an answer as good as none */
@@ -84,6 +86,11 @@ int parse_apps(const char *json)
     char sig[4096] = "";
     cJSON_ArrayForEach(v, arr) {
         append(sig, sizeof sig, jstr(v, "id"));
+        if (cJSON_IsTrue(cJSON_GetObjectItem(v, "input"))) { /* (an input's capsule says what's plugged in, and which was on) */
+            append(sig, sizeof sig, "=");
+            append(sig, sizeof sig, jstr(v, "device"));
+            append(sig, sizeof sig, cJSON_IsTrue(cJSON_GetObjectItem(v, "active")) ? "*" : "");
+        }
         append(sig, sizeof sig, ",");
     }
     if (S.napps && !strcmp(sig, S.apps_sig)) {
@@ -118,9 +125,13 @@ int parse_apps(const char *json)
         snprintf(a->art, sizeof a->art, "%s", jstr(v, "art"));
         a->has_col = parse_hex(jstr(v, "color"), a->col);
         a->removable = cJSON_IsTrue(cJSON_GetObjectItem(v, "removable"));
+        a->input = cJSON_IsTrue(cJSON_GetObjectItem(v, "input"));
+        a->active = cJSON_IsTrue(cJSON_GetObjectItem(v, "active"));
+        text_fmt(a->device, sizeof a->device, "%s", jstr(v, "device"));
     }
     cJSON_Delete(o);
 
+    inputs_rebuild();
     rebuild_items();
     for (int i = 0; i < S.nitems; i++) {
         App *a = item_app(i);
