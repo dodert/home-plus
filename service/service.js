@@ -1904,9 +1904,8 @@ async function deleteApp(id) {
 // Live TV and the inputs with something plugged in now (the Control Center's Inputs), for the row of capsules
 // above the dock (`input: true`, first in the list; webOS lists them as apps, Live TV with visible false): LG's
 // name, what's plugged in (a CEC device's name, "PS5"), and the one in front last (`active`, its green dot).
-// On unless prefs.inputsRow is false.
+// Settings -> Display -> Inputs Row (prefs.inputsRow, on unless false) hides the row in the launcher.
 async function apiInputs() {
-  if ((readConfig().prefs || {}).inputsRow === false) return []; /* (prefs.inputsRow: false turns the row off) */
   const r = await control.inputs().catch((e) => { log('inputs:', e.message); return null; });
   const list = ((r && r.list) || []).filter((d) => d.plugged);
   let active = '', at = 0;

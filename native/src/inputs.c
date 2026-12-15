@@ -18,7 +18,7 @@
 void inputs_rebuild(void)
 {
     S.ninputs = 0;
-    for (int i = 0; i < S.napps && S.ninputs < MAX_INPUTS; i++)
+    for (int i = 0; i < S.napps && S.ninputs < MAX_INPUTS && !S.inputs_off; i++)
         if (S.apps[i].input) S.inputs[S.ninputs++] = i;
     if (S.input_index >= S.ninputs) S.input_index = S.ninputs ? S.ninputs - 1 : 0;
     if (!S.ninputs && S.zone == ZONE_INPUTS) S.zone = ZONE_GRID;

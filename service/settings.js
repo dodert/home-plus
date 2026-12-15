@@ -97,7 +97,8 @@ module.exports = function createSettings({ log, readConfig, setPrefs, home, setH
       step('topShelf', tr('Top Shelf'), p.shelfTurns === false ? tr('Stays Still') : tr('Turns Pages'), tr('A new title every 10 seconds, or only when you ask.'),
         () => setPrefs({ shelfTurns: p.shelfTurns === false })),
       step('topShelfDetails', tr('Top Shelf Details'), tr(details[1]), tr('Off: open hint. Compact: genre and rating. Full: synopsis.'),
-        (dir) => setPrefs({ topShelfDetails: along(DETAILS.map(([id]) => id), details[0], dir) }))
+        (dir) => setPrefs({ topShelfDetails: along(DETAILS.map(([id]) => id), details[0], dir) })),
+      onOff('inputsRow', tr('Inputs Row'), p.inputsRow !== false, tr('Live TV and the inputs in use, above the dock.'), 'inputsRow')
     ] };
   }
 

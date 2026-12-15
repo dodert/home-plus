@@ -93,6 +93,7 @@ inputs_row() { # the inputs' row above the dock: at rest, an input in focus (Up 
   shot inputs-focus "UR" 3000
   shot inputs-stremio "RR" 3000
   shot inputs-stremio-browse "RRUU" 3500
+  shot inputs-settings "UUODDDDRODODDDDDD" 6000
   service HOMEPLUS_PREVIEW=1 HOMEPLUS_PREVIEW_INPUTS=1 HOMEPLUS_PREVIEW_PREFS='{"reduceTransparency":true}'
   shot inputs-reduce-transparency "U" 3000
 }

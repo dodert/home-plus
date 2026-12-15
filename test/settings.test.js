@@ -76,7 +76,7 @@ test('settings: with nothing saved, the times are the launcher\'s defaults, and 
 
 test('settings: what\'s on by default says so, and turns off', async () => {
   const { settings, store, row } = setup();
-  for (const [id, page, key] of [['pixelShift', 'display', 'pixelShift'], ['calmColours', 'display', 'calmColours']]) {
+  for (const [id, page, key] of [['pixelShift', 'display', 'pixelShift'], ['calmColours', 'display', 'calmColours'], ['inputsRow', 'display', 'inputsRow']]) {
     assert.equal((await row(page, id)).value, 'On');
     await settings.act(id, 1);
     assert.equal(store.get().prefs[key], false);
