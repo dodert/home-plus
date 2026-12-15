@@ -71,6 +71,7 @@ test('api: everything else needs the token', async () => {
   assert.equal(inputs[1].removable, false);
   assert.equal(inputs[1].title, 'Soundbar');
   assert.equal(inputs[1].device, 'PS5');
+  assert.equal(inputs[0].listed, false, 'Live TV is no app to show: no tile while the row is off');
 });
 
 test('api: web pages and other hosts are turned away, even with the token', async () => {

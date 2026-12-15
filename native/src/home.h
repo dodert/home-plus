@@ -196,6 +196,7 @@ typedef struct {
     int feat_subs;    /* ... or the owner's YouTube subscriptions (nothing to hide: Settings -> Accounts signs out) */
     int removable, deleted; /* it can be deleted from the TV; it was, and the app list hasn't caught up */
     int input, active;      /* Live TV or an input in use: a capsule of the inputs' row (inputs.c); the one in front last */
+    int listed;             /* ...that webOS lists as an app to show: a tile while the row is off */
     char device[64];        /* ...and what's plugged in ("PS5") */
     Tex *in_name, *in_dev;
     int inw, inh, idw, idh;

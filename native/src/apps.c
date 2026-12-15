@@ -7,19 +7,23 @@
 
 /* ------------------------------------------------------------------ items & layout */
 
+/* an input that's in the inputs' row, not the grid: one webOS doesn't list as an app (Live TV) is in neither while the
+ * row is off */
+static int in_row(const App *a) { return a->input && (!S.inputs_off || !a->listed); }
+
 void rebuild_items(void)
 {
     int used[MAX_APPS] = { 0 };
     S.nitems = 0;
     for (int o = 0; o < S.norder; o++) {
         for (int i = 0; i < S.napps; i++) {
-            if (!used[i] && !S.apps[i].input && !strcmp(S.apps[i].id, S.order[o])) {
+            if (!used[i] && !in_row(&S.apps[i]) && !strcmp(S.apps[i].id, S.order[o])) {
                 used[i] = 1;
                 if (!is_hidden(S.apps[i].id) && !S.apps[i].deleted) S.items[S.nitems++] = i;
             }
         }
     }
-    for (int i = 0; i < S.napps; i++) if (!used[i] && !S.apps[i].input && !is_hidden(S.apps[i].id) && !S.apps[i].deleted) S.items[S.nitems++] = i;
+    for (int i = 0; i < S.napps; i++) if (!used[i] && !in_row(&S.apps[i]) && !is_hidden(S.apps[i].id) && !S.apps[i].deleted) S.items[S.nitems++] = i;
     int any_hidden = 0;
     for (int i = 0; i < S.napps; i++) if (is_hidden(S.apps[i].id)) any_hidden = 1;
     if (any_hidden) S.items[S.nitems++] = -1;
@@ -89,11 +93,14 @@ int parse_apps(const char *json)
         if (cJSON_IsTrue(cJSON_GetObjectItem(v, "input"))) { /* (an input's capsule says what's plugged in, and which was on) */
             append(sig, sizeof sig, "=");
             append(sig, sizeof sig, jstr(v, "device"));
-            append(sig, sizeof sig, cJSON_IsTrue(cJSON_GetObjectItem(v, "active")) ? "*" : "");
         }
         append(sig, sizeof sig, ",");
     }
     if (S.napps && !strcmp(sig, S.apps_sig)) {
+        cJSON_ArrayForEach(v, arr) { /* (the input in front last: its green dot, in place) */
+            App *a = cJSON_IsTrue(cJSON_GetObjectItem(v, "input")) ? app_by_id(jstr(v, "id")) : NULL;
+            if (a) a->active = cJSON_IsTrue(cJSON_GetObjectItem(v, "active"));
+        }
         cJSON_Delete(o);
         return 1;
     }
@@ -127,6 +134,7 @@ int parse_apps(const char *json)
         a->removable = cJSON_IsTrue(cJSON_GetObjectItem(v, "removable"));
         a->input = cJSON_IsTrue(cJSON_GetObjectItem(v, "input"));
         a->active = cJSON_IsTrue(cJSON_GetObjectItem(v, "active"));
+        a->listed = cJSON_IsTrue(cJSON_GetObjectItem(v, "listed"));
         text_fmt(a->device, sizeof a->device, "%s", jstr(v, "device"));
     }
     cJSON_Delete(o);

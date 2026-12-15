@@ -104,8 +104,10 @@ void inputs_update(float dt, int *anim, float on, float resp, float damp)
 
 void inputs_open(void)
 {
+    static Uint32 opened;
     App *a = S.input_index < S.ninputs ? &S.apps[S.inputs[S.input_index]] : NULL;
-    if (!a || (S.launching && SDL_GetTicks() - S.launch_at < 3000)) return;
+    if (!a || (opened && SDL_GetTicks() - opened < 3000) || (S.launching && SDL_GetTicks() - S.launch_at < 3000)) return; /* a second OK while it opens */
+    opened = SDL_GetTicks();
     launch(a->id, NULL);
     char msg[200];
     text_fmt(msg, sizeof msg, T("Opening %s\xE2\x80\xA6"), a->title);
