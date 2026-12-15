@@ -1,0 +1,60 @@
+# Fork only (dodert/home-plus): builds the .ipk for the TV on demand (Actions -> Build .ipk -> Run workflow, on any
+# branch) and on every push to a branch other than main (main and pull requests already run CI). The same build as
+# CI's "build" job; the package is the run's "homeplus-ipk" artifact.
+name: Build .ipk
+
+on:
+  workflow_dispatch:
+  push:
+    branches-ignore: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-ipk-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # keep in step with ci.yml and docker/Dockerfile
+  SDK_RELEASE: 2026.08-webos
+  SDK_FILE: arm-webos-linux-gnueabi_sdk-buildroot-x86_64.tar.gz
+  WEBOS_SDK: /home/runner/toolchain/arm-webos-linux-gnueabi_sdk-buildroot
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Cache the webOS toolchain
+        id: sdk-cache
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: /home/runner/toolchain
+          key: webos-sdk-${{ env.SDK_RELEASE }}-x86_64-${{ hashFiles('docker/toolchain.sha256') }}
+
+      - name: Fetch the webOS toolchain, and check it's the one Home+ is built with
+        if: steps.sdk-cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/$SDK_FILE" "https://github.com/openlgtv/buildroot-nc4/releases/download/${SDK_RELEASE}/${SDK_FILE}"
+          (cd "$RUNNER_TEMP" && grep " $SDK_FILE\$" "$GITHUB_WORKSPACE/docker/toolchain.sha256" | sha256sum -c -)
+          mkdir -p /home/runner/toolchain
+          tar xzf "$RUNNER_TEMP/$SDK_FILE" -C /home/runner/toolchain
+          rm "$RUNNER_TEMP/$SDK_FILE"
+
+      - name: Point the toolchain at its location
+        run: "$WEBOS_SDK/relocate-sdk.sh"
+
+      - name: Build
+        run: tools/build-release.sh
+
+      - name: Check the package
+        run: node tools/check-package.mjs
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: homeplus-ipk
+          path: |
+            dist/*.ipk
+            dist/*.manifest.json
