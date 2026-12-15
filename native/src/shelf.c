@@ -695,7 +695,8 @@ static void draw_app_text(App *a, Uint8 alpha, float dy)
         sw = S.top_hw[S.top_index];
         sh = S.top_hh[S.top_index];
     }
-    if (S.moving) return; /* moving it: the capsule at the top says what the keys do */
+    if (S.moving || S.zone == ZONE_INPUTS) return; /* moving it: the capsule at the top says what the keys do; an input in
+                                                    * focus: OK opens that, not the app */
     draw_shelf_text(sub, sw, sh, LEFT, 340 + a->bh + 10 + dy,
                     (Uint8)(SHELF_DETAIL_ALPHA * alpha / 255 * (1 - fminf(fmaxf(S.cc.t, 0), 1)))); /* the Control Center says what OK does */
 }
@@ -810,7 +811,8 @@ static void draw_rail_content(RailItem *cur, Uint8 alpha, float title, float ske
     } else {
         if (S.zone == ZONE_RAIL && browse)
             draw_shelf_text(browse, hint_w, hint_h, LEFT, y, (Uint8)(SHELF_DETAIL_ALPHA * alpha / 255));
-        else draw_shelf_text(S.rail_hint, S.rail_hint_w, S.rail_hint_h, LEFT, y, (Uint8)(SHELF_DETAIL_ALPHA * alpha / 255 * cc)); /* (from the tile: OK opens the app) */
+        else if (S.zone != ZONE_INPUTS) /* (from the tile: OK opens the app; from an input, that input) */
+            draw_shelf_text(S.rail_hint, S.rail_hint_w, S.rail_hint_h, LEFT, y, (Uint8)(SHELF_DETAIL_ALPHA * alpha / 255 * cc));
     }
     if (full && S.rail_source == SRC_STREMIO && cur->resume_tex)
         draw_shelf_text(cur->resume_tex, cur->rw, cur->rh, LEFT, resume_y, (Uint8)(SHELF_DETAIL_ALPHA * ta / 255));

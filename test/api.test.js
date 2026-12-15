@@ -25,6 +25,7 @@ test.before(async () => {
   fs.writeFileSync(path.join(dir, 'lginputhook', 'keybinds.json'), JSON.stringify({ 773: { action: 'launch', id: 'com.github.pbalazaar.homeplus' } }));
   svc = await startService(dir, {
     HOMEPLUS_PREVIEW_TMDB: '1',
+    HOMEPLUS_PREVIEW_INPUTS: '1', /* the inputs' row (Live TV, HDMI 2) */
     HOMEPLUS_PREVIEW_FOREGROUND: 'com.github.pbalazaar.homeplus', /* Home+ is in front */
     HOMEPLUS_INPUTHOOK_BINDS: path.join(dir, 'lginputhook', 'keybinds.json')
   });
@@ -65,11 +66,11 @@ test('api: everything else needs the token', async () => {
   const apps = r.json.apps.filter((a) => !a.input), inputs = r.json.apps.filter((a) => a.input);
   assert.deepEqual(apps.map((a) => a.id).sort(), ['netflix', 'stremio', 'youtube']);
   /* the inputs with something plugged in, first, for the row above the apps (the stand-in TV has HDMI 2 in use) */
-  assert.deepEqual(inputs.map((a) => a.id), ['com.webos.app.hdmi2']);
-  assert.equal(r.json.apps[0].id, 'com.webos.app.hdmi2');
-  assert.equal(inputs[0].removable, false);
-  assert.equal(inputs[0].title, 'Soundbar');
-  assert.equal(inputs[0].device, 'PS5');
+  assert.deepEqual(inputs.map((a) => a.id), ['com.webos.app.livetv', 'com.webos.app.hdmi2']);
+  assert.equal(r.json.apps[0].id, 'com.webos.app.livetv');
+  assert.equal(inputs[1].removable, false);
+  assert.equal(inputs[1].title, 'Soundbar');
+  assert.equal(inputs[1].device, 'PS5');
 });
 
 test('api: web pages and other hosts are turned away, even with the token', async () => {
