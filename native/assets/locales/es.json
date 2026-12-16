@@ -518,6 +518,8 @@
   "the TV didn't take Home+'s key filter: %s": "la TV no ha aceptado el filtro de teclas de Home+: %s",
   "“%s” is in %s’s Continue Watching": "«%s» está en Seguir viendo de %s",
   "• • •   Hidden": "• • •   Ocultas",
-  "← → change  ·  Back returns to the list": "← →: cambiar  ·  Atrás: volver a la lista"
+  "← → change  ·  Back returns to the list": "← →: cambiar  ·  Atrás: volver a la lista",
+  "Inputs Row": "Fila de entradas",
+  "Live TV and the inputs in use, above the dock.": "Live TV y las entradas en uso, encima del dock."
  }
 }

@@ -98,6 +98,7 @@ int settings_steps(Action act)
     case ACT_HOME_TOGGLE: case ACT_HOME_MODE: case ACT_DEFAULT_HOME: case ACT_STARTUP: case ACT_SETTINGS_KEY: case ACT_INPUT_KEY:
     case ACT_DIM: case ACT_OFF: case ACT_ORBIT: case ACT_CALM: case ACT_SHELF: case ACT_SHELF_DETAILS:
     case ACT_UPDATE_AUTO: case ACT_SOUNDS: case ACT_CLOCK: case ACT_REDUCE_MOTION: case ACT_REDUCE_TRANSPARENCY: case ACT_CC_BLUR_VIDEO:
+    case ACT_INPUTS_ROW:
         return 1;
     default:
         return 0;
@@ -192,6 +193,7 @@ void settings_page(int page, int index)
         row(T("Top Shelf Details"), S.shelf_details == SHELF_DETAILS_OFF ? T("Off") :
             S.shelf_details == SHELF_DETAILS_COMPACT ? T("Compact") : T("Full"), ACT_SHELF_DETAILS, 0, 0,
             T("Off: open hint. Compact: genre and rating. Full: synopsis."));
+        row(T("Inputs Row"), S.inputs_off ? T("Off") : T("On"), ACT_INPUTS_ROW, 0, 0, T("Live TV and the inputs in use, above the dock."));
         break;
     case PAGE_ICONS: {
         static const char *const about[] = { TN("Each app\xE2\x80\x99s own colours."), TN("Each logo on a dark tile."),

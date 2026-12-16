@@ -12,6 +12,9 @@
 #define CONTINUE_RESUME_Y 665
 #define CONTINUE_PROGRESS_Y 710
 #define CONTINUE_DOTS_Y 748
+/* with the inputs' row between the Top Shelf and the dock (inputs.c), the Top Shelf's words sit higher */
+#define SHELF_LIFT (S.ninputs ? 12.0f : 0.0f)
+#define CONTINUE_LIFT (S.ninputs ? 50.0f : 0.0f)
 #define BACKDROP_IMAGE_OPACITY 0.8f
 #define TITLE_PX 66
 #define TITLE_LONG_PX 56 /* a title too long for a line (a video's): two lines, a size down */
@@ -692,7 +695,8 @@ static void draw_app_text(App *a, Uint8 alpha, float dy)
         sw = S.top_hw[S.top_index];
         sh = S.top_hh[S.top_index];
     }
-    if (S.moving) return; /* moving it: the capsule at the top says what the keys do */
+    if (S.moving || S.zone == ZONE_INPUTS) return; /* moving it: the capsule at the top says what the keys do; an input in
+                                                    * focus: OK opens that, not the app */
     draw_shelf_text(sub, sw, sh, LEFT, 340 + a->bh + 10 + dy,
                     (Uint8)(SHELF_DETAIL_ALPHA * alpha / 255 * (1 - fminf(fmaxf(S.cc.t, 0), 1)))); /* the Control Center says what OK does */
 }
@@ -757,7 +761,7 @@ static void draw_rail_content(RailItem *cur, Uint8 alpha, float title, float ske
     float detail_h = S.rail_hint_h + (enriched && S.rail_source == SRC_STREMIO && cur->resume_tex ? cur->rh + 14 : 0);
     float total = title_h + cur->mh + 14 + (cur->progress > 0 ? 21 : 0) + detail_h + (n > 1 ? 32 : 0);
     Uint8 ta = (Uint8)(alpha * title);
-    float y = full ? FEATURED_TITLE_Y : DOCK_Y - 64 - total;
+    float y = full ? FEATURED_TITLE_Y : DOCK_Y - 64 - SHELF_LIFT - total;
     if (skel > 0.004f) { /* placeholders follow the fixed featured anchors */
         float title_skel_y = full ? FEATURED_TITLE_Y : y + title_h - 82;
         float meta_skel_y = full ? FEATURED_META_Y : y + title_h;
@@ -790,7 +794,7 @@ static void draw_rail_content(RailItem *cur, Uint8 alpha, float title, float ske
     int hint_w = 0, hint_h = 0;
     Tex *browse = browse_hint(&hint_w, &hint_h);
     if (full) y = FEATURED_OVERVIEW_Y;
-    float resume_y = CONTINUE_RESUME_Y;
+    float resume_y = (CONTINUE_RESUME_Y - CONTINUE_LIFT);
     if (full) {
         float line_y = y;
         for (int l = 0; l < OVERVIEW_LINES; l++) if (cur->overview_tex[l]) {
@@ -799,7 +803,7 @@ static void draw_rail_content(RailItem *cur, Uint8 alpha, float title, float ske
         }
         resume_y = fmaxf(resume_y, line_y + 5);
         if (S.zone == ZONE_RAIL && browse) {
-            float limit = S.rail_source == SRC_STREMIO ? resume_y : DOCK_Y - 64 - (n > 1 ? 32 : 0) + 22;
+            float limit = S.rail_source == SRC_STREMIO ? resume_y : DOCK_Y - 64 - SHELF_LIFT - (n > 1 ? 32 : 0) + 22;
             float hint_y = line_y + 7;
             if (hint_y + hint_h + 8 > limit) hint_y = TOP_Y + BAR + 22;
             draw_shelf_text(browse, hint_w, hint_h, LEFT, hint_y, (Uint8)(SHELF_DETAIL_ALPHA * alpha / 255));
@@ -807,17 +811,18 @@ static void draw_rail_content(RailItem *cur, Uint8 alpha, float title, float ske
     } else {
         if (S.zone == ZONE_RAIL && browse)
             draw_shelf_text(browse, hint_w, hint_h, LEFT, y, (Uint8)(SHELF_DETAIL_ALPHA * alpha / 255));
-        else draw_shelf_text(S.rail_hint, S.rail_hint_w, S.rail_hint_h, LEFT, y, (Uint8)(SHELF_DETAIL_ALPHA * alpha / 255 * cc)); /* (from the tile: OK opens the app) */
+        else if (S.zone != ZONE_INPUTS) /* (from the tile: OK opens the app; from an input, that input) */
+            draw_shelf_text(S.rail_hint, S.rail_hint_w, S.rail_hint_h, LEFT, y, (Uint8)(SHELF_DETAIL_ALPHA * alpha / 255 * cc));
     }
     if (full && S.rail_source == SRC_STREMIO && cur->resume_tex)
         draw_shelf_text(cur->resume_tex, cur->rw, cur->rh, LEFT, resume_y, (Uint8)(SHELF_DETAIL_ALPHA * ta / 255));
     if (full && S.rail_source == SRC_STREMIO && cur->progress > 0) {
         const float bw = 240, bh = 5;
-        r_shape(LEFT, CONTINUE_PROGRESS_Y, bw, bh, bh / 2, 255, 255, 255, (Uint8)(ta * 0.28f), 0, 1, 1);
-        r_shape(LEFT, CONTINUE_PROGRESS_Y, bw * cur->progress, bh, bh / 2, 255, 255, 255, ta, 0, 1, 1);
+        r_shape(LEFT, (CONTINUE_PROGRESS_Y - CONTINUE_LIFT), bw, bh, bh / 2, 255, 255, 255, (Uint8)(ta * 0.28f), 0, 1, 1);
+        r_shape(LEFT, (CONTINUE_PROGRESS_Y - CONTINUE_LIFT), bw * cur->progress, bh, bh / 2, 255, 255, 255, ta, 0, 1, 1);
     }
-    y = full && S.rail_source == SRC_STREMIO ? CONTINUE_DOTS_Y :
-        full ? DOCK_Y - 64 - (n > 1 ? 32 : 0) + 22 : y + S.rail_hint_h + 22;
+    y = full && S.rail_source == SRC_STREMIO ? (CONTINUE_DOTS_Y - CONTINUE_LIFT) :
+        full ? DOCK_Y - 64 - SHELF_LIFT - (n > 1 ? 32 : 0) + 22 : y + S.rail_hint_h + 22;
     int browsing = S.zone == ZONE_RAIL;
     for (int i = 0; n > 1 && i < n; i++) {
         int on = i == (S.rail_index < n ? S.rail_index : n - 1);
@@ -859,7 +864,7 @@ static void draw_shelf_skeleton(float a, int backdrop)
 {
     panel(backdrop, DOCK_X, TOP_Y, 300, BAR, BAR / 2, 1, 0, a);
     draw_skeleton(DOCK_X + 24, TOP_Y + (BAR - 14) / 2.0f, 220, 14, 7, a);
-    float y = DOCK_Y - 64 - 170;
+    float y = DOCK_Y - 64 - SHELF_LIFT - 170;
     draw_skeleton(LEFT, y, 400, 64, 14, a);
     draw_skeleton(LEFT, y + 84, 250, 20, 10, a);
     draw_skeleton(LEFT, y + 122, 330, 18, 9, a);
