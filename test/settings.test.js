@@ -93,6 +93,10 @@ test('settings: what\'s on by default says so, and turns off', async () => {
   assert.equal((await row('general', 'clock')).value, '12-Hour');
   await settings.act('clock', 1);
   assert.equal((await row('general', 'clock')).value, '24-Hour');
+  assert.equal((await row('display', 'inputsRow')).value, 'Off', 'the inputs\' row is off until asked for');
+  await settings.act('inputsRow', 1);
+  assert.equal(store.get().prefs.inputsRow, true);
+  assert.equal((await row('display', 'inputsRow')).value, 'On');
   for (const id of ['reduceMotion', 'reduceTransparency']) {
     assert.equal((await row('accessibility', id)).value, 'Off', 'quick toggle stays available over video');
     await settings.act(id, 1);

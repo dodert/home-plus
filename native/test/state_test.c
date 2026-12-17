@@ -282,6 +282,41 @@ static void test_apps_sig_past_4k(void)
     reset();
 }
 
+/* the inputs' row (inputs.c): off by default, a listed HDMI input stays a tile and Live TV is nowhere; on, both are
+ * capsules and out of the grid; what's plugged in rebuilds the list, which one was used last doesn't */
+static void test_inputs_row(void)
+{
+    reset();
+    const char *list = "{\"apps\":["
+        "{\"id\":\"com.webos.app.livetv\",\"title\":\"Live TV\",\"input\":true,\"listed\":false},"
+        "{\"id\":\"com.webos.app.hdmi2\",\"title\":\"HDMI 2\",\"input\":true,\"listed\":true,\"device\":\"PS5\"},"
+        "{\"id\":\"netflix\",\"title\":\"Netflix\"}]}";
+    S.inputs_off = 1;
+    check(parse_apps(list) == 1 && S.ninputs == 0 && S.nitems == 2, "row off: no capsules, the HDMI input and the app are tiles");
+    check(item_app(0) && !strcmp(item_app(0)->id, "com.webos.app.hdmi2"), "row off: Live TV, not an app to show, has no tile");
+    S.inputs_off = 0;
+    inputs_rebuild();
+    rebuild_items();
+    check(S.ninputs == 2 && S.nitems == 1 && !strcmp(item_app(0)->id, "netflix"), "row on: both inputs in the row, only the app in the grid");
+    check(!strcmp(S.apps[S.inputs[1]].device, "PS5"), "an input keeps what's plugged in");
+    int g = S.generation;
+    const char *active = "{\"apps\":["
+        "{\"id\":\"com.webos.app.livetv\",\"title\":\"Live TV\",\"input\":true,\"listed\":false},"
+        "{\"id\":\"com.webos.app.hdmi2\",\"title\":\"HDMI 2\",\"input\":true,\"listed\":true,\"device\":\"PS5\",\"active\":true},"
+        "{\"id\":\"netflix\",\"title\":\"Netflix\"}]}";
+    check(parse_apps(active) == 1 && S.generation == g && S.apps[S.inputs[1]].active, "the input used last changes in place");
+    const char *other = "{\"apps\":["
+        "{\"id\":\"com.webos.app.livetv\",\"title\":\"Live TV\",\"input\":true,\"listed\":false},"
+        "{\"id\":\"com.webos.app.hdmi2\",\"title\":\"HDMI 2\",\"input\":true,\"listed\":true,\"device\":\"Switch\"},"
+        "{\"id\":\"netflix\",\"title\":\"Netflix\"}]}";
+    check(parse_apps(other) == 1 && S.generation == g + 1, "another device plugged in rebuilds the list");
+    S.zone = ZONE_INPUTS;
+    S.inputs_off = 1;
+    inputs_rebuild();
+    check(S.ninputs == 0 && S.zone == ZONE_GRID, "turning the row off takes the focus back to the grid");
+    reset();
+}
+
 static void test_sheet_zero_and_empty_split(void)
 {
     reset();
@@ -581,6 +616,7 @@ int main(void)
 {
     test_art_leak_and_bounds();
     test_apps_sig_past_4k();
+    test_inputs_row();
     test_sheet_zero_and_empty_split();
     test_access_preferences();
     test_access_actions();
